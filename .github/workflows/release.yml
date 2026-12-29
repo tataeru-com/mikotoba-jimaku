@@ -34,6 +34,6 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: みことば字幕 ${{ github.ref_name }}
           releaseBody: |
-            Windows 用のインストーラーです。モデル Haas-629M-ja-v1.5-Q4_K.gguf（Hugging Face の sakasegawa/Haas-ja-v1.5-GGUF）の置き場所は README を見てください。
+            Windows 用のインストーラーです。初めて起動したときに、ボタンを押すと文字起こしのモデル（約 380 MB）をダウンロードします。
             署名していないので、初回は SmartScreen の警告が出ます（「詳細情報」→「実行」）。
           releaseDraft: true

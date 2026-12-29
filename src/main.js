@@ -19,16 +19,23 @@ const SIZES = [40, 48, 56, 64, 76, 88, 104];
 const $ = (id) => document.getElementById(id);
 const setup = $("setup"), live = $("live"), caption = $("caption");
 const status = $("status"), keywords = $("keywords"), startButton = $("start");
+const downloadButton = $("download");
 let size = Number(localStorage.getItem("size")) || 64;
 document.documentElement.style.setProperty("--size", `${size}px`);
 keywords.value = localStorage.getItem("keywords") ?? DEFAULT_KEYWORDS;
 
 function showModel(state) {
+  startButton.disabled = state !== "ready";
+  downloadButton.hidden = state !== "missing";
   if (state === "ready") {
     status.textContent = "準備ができました。";
-    startButton.disabled = false;
   } else if (state === "loading") {
     status.textContent = "モデルを読み込んでいます…";
+  } else if (state === "missing") {
+    status.textContent =
+      "文字起こしに使うモデル（約 380 MB）がまだありません。インターネットの Hugging Face からダウンロードしてよければ、下のボタンを押してください。";
+  } else if ("downloading" in state) {
+    status.textContent = `モデルをダウンロードしています… ${state.downloading}%`;
   } else {
     status.textContent = `モデルを読み込めませんでした: ${state.failed}`;
   }
@@ -58,6 +65,8 @@ await listen("caption", ({ payload: { from, items } }) => {
   if (follow) live.scrollTop = live.scrollHeight;
 });
 showModel(await invoke("model_state"));
+
+downloadButton.addEventListener("click", () => invoke("download_model"));
 
 startButton.addEventListener("click", () => {
   localStorage.setItem("keywords", keywords.value);

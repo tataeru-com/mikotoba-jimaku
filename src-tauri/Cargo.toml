@@ -10,3 +10,5 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 cpal = "0.18.2"
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
+sha2 = "0.11"

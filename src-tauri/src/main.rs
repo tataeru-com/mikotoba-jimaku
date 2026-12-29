@@ -1,9 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod audio;
+mod download;
 mod paragraphs;
 mod speech;
 
+use std::path::Path;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Mutex;
 use std::thread::JoinHandle;
@@ -21,6 +23,8 @@ const MODEL_FILE: &str = "Haas-629M-ja-v1.5-Q4_K.gguf";
 /// Everything recognition does goes through one thread in this order, so a
 /// stop always lands after every piece of audio already sent.
 enum Msg {
+    /// The model file has arrived; try loading it again.
+    Load,
     Start(String),
     Audio(Vec<f32>),
     Stop,
@@ -31,6 +35,8 @@ enum Msg {
 #[serde(rename_all = "lowercase")]
 enum ModelState {
     Loading,
+    Missing,
+    Downloading(u8),
     Ready,
     Failed(String),
 }
@@ -60,6 +66,41 @@ fn start(keywords: String, s: State<Speech>) {
 #[tauri::command]
 fn stop(s: State<Speech>) {
     let _ = s.tx.send(Msg::Stop);
+}
+
+/// Called only when the user presses the download button: nothing leaves the
+/// PC without their say.
+#[tauri::command]
+fn download_model(app: AppHandle, s: State<Speech>) {
+    {
+        let mut state = s.model.lock().unwrap();
+        if !matches!(*state, ModelState::Missing) {
+            return;
+        }
+        *state = ModelState::Downloading(0);
+    }
+    let _ = app.emit("model", ModelState::Downloading(0));
+    let tx = s.tx.clone();
+    std::thread::spawn(move || {
+        let path = model_path(&app);
+        let mut shown = 0;
+        let fetched = download::fetch(Path::new(&path), |done| {
+            let percent = (done * 100 / download::SIZE) as u8;
+            if percent != shown {
+                shown = percent;
+                set_model(&app, ModelState::Downloading(percent));
+            }
+        });
+        match fetched {
+            Ok(()) => {
+                let _ = tx.send(Msg::Load);
+            }
+            Err(e) => {
+                set_model(&app, ModelState::Missing);
+                let _ = app.emit("error", format!("モデルをダウンロードできませんでした: {e}"));
+            }
+        }
+    });
 }
 
 fn set_model(app: &AppHandle, state: ModelState) {
@@ -96,15 +137,7 @@ impl Live<'_> {
 }
 
 fn run(app: AppHandle, tx: Sender<Msg>, rx: Receiver<Msg>) {
-    let path = model_path(&app);
-    let model = match Model::load(&path) {
-        Ok(m) => m,
-        Err(e) => {
-            set_model(&app, ModelState::Failed(format!("{e}\n{path}")));
-            while !matches!(rx.recv(), Ok(Msg::Quit) | Err(_)) {}
-            return;
-        }
-    };
+    let Some(model) = load(&app, &rx) else { return };
     set_model(&app, ModelState::Ready);
     let demo = std::env::var("MIKOTOBA_DEMO").ok();
     if demo.is_some() {
@@ -157,12 +190,36 @@ fn run(app: AppHandle, tx: Sender<Msg>, rx: Receiver<Msg>) {
                 }
                 let _ = app.emit("ended", ());
             }
+            Msg::Load => {}
             Msg::Quit => break,
         }
     }
     // The model must be freed before the process exits: ggml on Metal aborts otherwise.
     drop(live);
     drop(model);
+}
+
+/// Waits until the model loads, offering a download while there is no file.
+fn load(app: &AppHandle, rx: &Receiver<Msg>) -> Option<Model> {
+    loop {
+        let path = model_path(app);
+        if Path::new(&path).exists() {
+            set_model(app, ModelState::Loading);
+            match Model::load(&path) {
+                Ok(m) => return Some(m),
+                Err(e) => set_model(app, ModelState::Failed(format!("{e}\n{path}"))),
+            }
+        } else {
+            set_model(app, ModelState::Missing);
+        }
+        loop {
+            match rx.recv() {
+                Ok(Msg::Load) => break,
+                Ok(Msg::Quit) | Err(_) => return None,
+                Ok(_) => {}
+            }
+        }
+    }
 }
 
 /// `MIKOTOBA_DEMO=talk.wav`: plays a recording in at real-time pace instead of
@@ -191,7 +248,7 @@ fn main() {
             *app.state::<Speech>().worker.lock().unwrap() = Some(worker);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![model_state, start, stop])
+        .invoke_handler(tauri::generate_handler![model_state, download_model, start, stop])
         .build(tauri::generate_context!())
         .expect("failed to build the app")
         .run(|app, event| {

@@ -19,8 +19,11 @@ npm install
 npm run tauri dev               # インストーラーを作るときは npm run tauri build
 ```
 
-モデル `Haas-629M-ja-v1.5-Q4_K.gguf`（[Hugging Face](https://huggingface.co/sakasegawa/Haas-ja-v1.5-GGUF)）を
-`%APPDATA%\com.tataeru.mikotoba-jimaku\` に置いてください。環境変数 `MIKOTOBA_MODEL` で場所を変えられます。
+モデル `Haas-629M-ja-v1.5-Q4_K.gguf`（約 380 MB、[Hugging Face](https://huggingface.co/sakasegawa/Haas-ja-v1.5-GGUF)）は、
+初めて起動したときに画面のボタンを押すとダウンロードされます。ボタンを押すまで通信はしません。
+取得したファイルは SHA-256 で照合してから `%APPDATA%\com.tataeru.mikotoba-jimaku\` に置きます。
+インターネットにつながらない PC では、このファイルを手で同じ場所に置いてください。環境変数 `MIKOTOBA_MODEL` で場所を変えられます。
+実際にダウンロードできるかは `cargo test --manifest-path src-tauri/Cargo.toml -- --ignored` で確かめられます。
 
 ## キーワードの書き方
 
