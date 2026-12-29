@@ -7,7 +7,10 @@ $base = "https://github.com/nyosegawa/speech.cpp/releases/download/v$version"
 New-Item -ItemType Directory -Force vendor | Out-Null
 $zip = "vendor\$name"
 Invoke-WebRequest "$base/$name" -OutFile $zip
-$expected = ((Invoke-WebRequest "$base/SHA256SUMS").Content -split "`n" | Where-Object { $_ -match $name }) -replace "\s.*", ""
+# Saved to a file: PowerShell 7 returns a release asset's body as bytes, not text.
+Invoke-WebRequest "$base/SHA256SUMS" -OutFile vendor\SHA256SUMS
+$expected = (Select-String -Path vendor\SHA256SUMS -SimpleMatch $name).Line -replace "\s.*", ""
+if (-not $expected) { throw "$name is not in SHA256SUMS" }
 $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
 if ($actual -ne $expected) { throw "SHA-256 mismatch: $actual" }
 if (Test-Path vendor\speech) { Remove-Item -Recurse vendor\speech }
