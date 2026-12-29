@@ -1,0 +1,22 @@
+:root {
+  --size: 64px;
+  color-scheme: dark;
+  /* BIZ UDPGothic ships with Windows 10 and later and is built for legibility. */
+  font-family: "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Sans", sans-serif;
+}
+body { margin: 0; background: #000; color: #fff; }
+[hidden] { display: none !important; }
+#setup { max-width: 40rem; margin: 3rem auto; padding: 0 1rem; display: grid; gap: 1rem; font-size: 1.2rem; }
+#setup h1 { margin: 0; }
+textarea { font: inherit; font-size: 1.1rem; padding: 0.5rem; }
+button { font: inherit; font-size: 1.5rem; padding: 0.8rem; cursor: pointer; }
+#live { height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 1rem 5vw 40vh; }
+#caption p {
+  margin: 0 0 0.4em;
+  font-size: var(--size);
+  font-weight: 700;
+  line-height: 1.5;
+  /* Break Japanese between phrases, not inside a word. */
+  word-break: auto-phrase;
+}
+#hint { position: fixed; right: 1rem; bottom: 0.5rem; margin: 0; color: #777; font-size: 1rem; }

@@ -1,0 +1,39 @@
+name: Release
+
+# Push a tag such as v0.1.0 that matches "version" in src-tauri/tauri.conf.json.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the app version
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "tag ${{ github.ref_name }} but tauri.conf.json says $version" }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: ./scripts/fetch-speech.ps1
+      - run: npm ci
+      - run: |
+          $env:PATH = "$PWD\vendor\speech;$env:PATH"
+          cargo test --manifest-path src-tauri/Cargo.toml
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: みことば字幕 ${{ github.ref_name }}
+          releaseBody: |
+            Windows 用のインストーラーです。モデル Haas-629M-ja-v1.5-Q4_K.gguf（Hugging Face の sakasegawa/Haas-ja-v1.5-GGUF）の置き場所は README を見てください。
+            署名していないので、初回は SmartScreen の警告が出ます（「詳細情報」→「実行」）。
+          releaseDraft: true
