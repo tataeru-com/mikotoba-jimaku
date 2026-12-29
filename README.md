@@ -11,13 +11,19 @@
 - `src-tauri/src/main.rs`: 音声認識をすべて 1 本のスレッドで順番に処理する部分
 - `src/`: 画面（HTML・CSS・JS。ビルドの手順はありません）
 
-## Windows で動かす
+## 動かす
 
-```powershell
-.\scripts\fetch-speech.ps1      # vendor\speech に speech.cpp 0.20.3 を取得
-npm install
-npm run tauri dev               # インストーラーを作るときは npm run tauri build
+[mise](https://mise.jdx.dev/) で Node.js と Rust の版をそろえます。Windows と Mac で同じ手順です。
+
+```sh
+mise install      # Node.js 22 と Rust 1.98.1 を入れる
+mise run setup    # speech.cpp 0.20.3 を vendor/speech に取得し、npm の依存を入れる
+mise run dev      # 開発モードで起動する
+mise run test     # Rust のテスト
+mise run build    # インストーラーを作る
 ```
+
+Windows では setup が `scripts/fetch-speech.ps1`、Mac では `scripts/fetch-speech.sh`（Apple Silicon 用の Metal 版）を使います。
 
 モデル `Haas-629M-ja-v1.5-Q4_K.gguf`（約 380 MB、[Hugging Face](https://huggingface.co/sakasegawa/Haas-ja-v1.5-GGUF)）は、
 初めて起動したときに画面のボタンを押すとダウンロードされます。ボタンを押すまで通信はしません。
@@ -43,15 +49,11 @@ MIKOTOBA_DEMO=talk.wav MIKOTOBA_KEYWORDS=$'聖霊=精霊' npm run tauri dev
 `src-tauri/tauri.conf.json` の `version` を上げてコミットし、同じ番号のタグを push します。
 
 ```sh
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.2.0 && git push origin v0.2.0
 ```
 
 GitHub Actions がインストーラーをビルドして、Releases に下書きとして載せます。中身を確かめてから公開してください。
 署名はしていないので、初回の起動時に SmartScreen の警告が出ます。
-
-## Mac で開発する
-
-`./scripts/fetch-speech.sh` で macOS 版の libspeech を取得します。あとは Windows と同じ手順です。
 
 ## ライセンス
 

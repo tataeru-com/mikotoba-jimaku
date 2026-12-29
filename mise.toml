@@ -1,0 +1,25 @@
+[tools]
+node = "22"
+# The Tauri build pulls in cargo-platform 0.3.5, which needs rustc 1.97 or later.
+rust = "1.98.1"
+
+[env]
+# Windows finds speech.dll through PATH when running tests.
+_.path = ["vendor/speech"]
+
+[tasks.setup]
+description = "speech.cpp と npm の依存を取得する"
+run = ["./scripts/fetch-speech.sh", "npm ci"]
+run_windows = ["powershell -ExecutionPolicy Bypass -File scripts\\fetch-speech.ps1", "npm ci"]
+
+[tasks.dev]
+description = "アプリを開発モードで起動する"
+run = "npm run tauri dev"
+
+[tasks.test]
+description = "Rust のテストを実行する"
+run = "cargo test --manifest-path src-tauri/Cargo.toml"
+
+[tasks.build]
+description = "インストーラーを作る"
+run = "npm run tauri build"
